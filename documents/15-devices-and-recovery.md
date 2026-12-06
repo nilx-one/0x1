@@ -116,7 +116,7 @@ Client activation moves a session and never mints signing authority. Hosted clie
 
 ## Device Transition
 
-Proposed contract, pending the owner's decision on 0x1 issue 101. A device transition moves signing authority between two of a Bond's own devices. It is distinct from `DEVICE-REVOKE`, which invalidates a lost device.
+A device transition moves signing authority between two of a Bond's own devices. It is distinct from `DEVICE-REVOKE`, which invalidates a lost device.
 
 ```text
 DEVICE-TRANSITION { transition_id, seq, prev_device_pk, next_device_pk, activation_digest, t, sig_prev, sig_next }

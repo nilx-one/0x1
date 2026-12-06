@@ -550,10 +550,9 @@ AI memory or runtime observations follow the same evidence boundary by default: 
 
 ### Hosted Device and Device Transitions
 
-[Devices and Recovery](15-devices-and-recovery.md#hosted-device) fixes that a Bond keeps one key per device, that keys never move, and that one operator-run hosted device serves all of its hosted clients, which are active together. It leaves open:
+[Devices and Recovery](15-devices-and-recovery.md#hosted-device) fixes that a Bond keeps one key per device, that keys never move, and that one operator-run hosted device serves all of its hosted clients, which are active together. It fixes the device transition record in [Device Transition](15-devices-and-recovery.md#device-transition). It leaves open:
 
-- the record that moves signing authority between a person's own devices, distinct from `DEVICE-REVOKE`, and its fields. [Device Transition](15-devices-and-recovery.md#device-transition) proposes `DEVICE-TRANSITION`; it stays open until the owner accepts it;
-- whether each such transition starts a new key epoch for every non-terminal BondChain, and so needs a `REKEY` each time, or whether an identity-level key anchors BondChain key epochs so that a device transition leaves them unchanged. The same section proposes neither: a transition starts no epoch and a pairwise `DEVICE-SUCCEED` carries it into each non-terminal BondChain; the cryptography contract's epoch rule, the lifecycle record list and the bound on a succession chain follow once it is accepted;
+- the maximum number of `DEVICE-SUCCEED` links a BondChain accepts in a row before its new device's first record. [Device Transition](15-devices-and-recovery.md#device-transition) fixes the record and that a transition starts no key epoch; this bound is its one open value;
 - how the operator isolates hosted device keys and limits its own access to them;
 - the lifecycle of the per-Bond key that encrypts a hosted device's state;
 - how the hosted device relates to the Stage 1 server state that exists before native identity keys do;
