@@ -160,7 +160,7 @@ The text client is a Rust/Teloxide transport adapter. **[aiaiaiai Identity Servi
 
 **Planned contextual Telegram topics:** an organization administrator may bind a verified supergroup forum topic (Telegram `chat_id` + `message_thread_id`) to an existing, eligible canonical world destination. For example, the topic “Майдан” in “Організація aiaiaiai” can become an entry point for a Bond to *request* an Avaia trip to that destination. The topic title does not create a world point, authorization, physical presence or travel completion. A group request remains pending until the active Core client explicitly approves it; no bot response or unobserved offline movement proves arrival. An authorized journey can later be rendered consistently in the Web map. Transport segments and offline Avaia travel require separate approved contracts.
 
-**Session boundary.** Chat and Mini App can act as two surfaces of one logical Telegram client once Core verifies the same Bond, host, device and product-session continuity. Core governs access and activation for each surface. See [Devices and Recovery](documents/15-devices-and-recovery.md).
+**Session boundary.** Telegram chat, the Mini App and a browser are hosted clients: they act together through one hosted device of the Bond, and each surface still authenticates on its own. Moving the game to a native app requires confirmation and a sync. Core governs access and activation for each surface. See [Devices and Recovery](documents/15-devices-and-recovery.md).
 
 ### Local engine (`matr.ix`)
 
