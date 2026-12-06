@@ -100,7 +100,7 @@ Host-supplied authentication material, such as Telegram `initData` or a Discord 
 
 An activation request MUST NOT reveal the requesting device, host, or Bond on a lock screen, matching the notification rule for `REC-REQ`.
 
-Client activation moves a session and never mints signing authority. Between two hosted clients it moves nothing else. When a native device takes part, the active client is the one on the device holding the `active` signing key, completing the activation moves signing authority by the transition in [Single Active Device](#single-active-device), and no key moves. A silent active device's signing authority moves only through `REC-REQ` and the live-device objection window.
+Client activation moves a session and never mints signing authority. Hosted clients never activate each other, so an activation always involves a native device: the active client is the one on the device holding the `active` signing key, completing the activation moves signing authority by the transition in [Single Active Device](#single-active-device), and no key moves. A silent active device's signing authority moves only through `REC-REQ` and the live-device objection window.
 
 ## Lost Device
 
