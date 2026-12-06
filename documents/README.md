@@ -29,7 +29,7 @@ The two-digit filename prefix encodes dependency tier. Begin at `00` and proceed
 - [Avaia Evolution](04-avaia-evolution.md) — behavior-first personalization, owner-vs-Avaia preference separation, learned traits, personal identity evolution, and the boundary that prevents inference from becoming BondChain truth.
 - [Artificial Bonds Direction](artificial-bonds/README.md) — non-normative product and research direction for persistent artificial participants, replaceable intelligence, observable participation, and authorised representation.
 - [City Exploration and Avaia Participation](product-direction/city-exploration-and-avaia.md) — non-normative direction for city discovery, virtual participation, Avaia's bounded activity, and truthful pairwise interactions.
-- [Text-first Clients and Telegram Topics](product-direction/text-first-telegram-topics.md) — Core-first text capability parity, Core-verified shared logical Telegram client for chat/Mini App, selection-only navigation and active-client-authorized topic requests.
+- [Text-first Clients and Telegram Topics](product-direction/text-first-telegram-topics.md) — Core-first text capability parity, hosted clients acting together for chat, Mini App and browser, selection-only navigation and active-client-authorized topic requests.
 - [Carrying Inventory, Containers, and Item Loss](product-direction/inventory-carrying-and-loss.md) — non-normative 2D inventory grids, backpack and bag bounds, pocket/wallet geometry, and distance-based loss risk.
 - [Special and Exclusive Subscriptions](product-direction/special-exclusive-subscriptions.md) — proposed paid entitlements, future rarity v2, and server-authority boundaries.
 - [xPing Courier and Map Activities](product-direction/xping-courier.md) — seeded Kyiv destinations, flight presentation, concurrent activity status, and deferred commerce.
@@ -64,7 +64,7 @@ The two-digit filename prefix encodes dependency tier. Begin at `00` and proceed
 ## Operations and Delivery
 
 - [Devices and Recovery](15-devices-and-recovery.md) — device states, revocation, rekeying, REC-REQ, and CONTINUE.
-- [Telegram-to-Browser Client Activation UX](15-telegram-browser-session-handoff.md) — moving the active client from the Telegram Mini App to a browser: confirmation on the active client, sync before the switch, Core-owned states, and terminal outcomes.
+- [Hosted-to-Native Client Activation UX](15-telegram-browser-session-handoff.md) — hosted clients acting together, and moving the active client between the hosted client and a native app: confirmation on the active client, sync before the switch, Core-owned states, and terminal outcomes.
 - [Security and Platform Notes](16-security-and-platform-notes.md) — threat model, iOS implementation guidance, and post-quantum migration.
 - [Protocol Constants and Open Questions](17-protocol-constants-and-open-questions.md) — fixed invariants, draft parameters, unresolved decisions, creator commerce/map contracts, and autonomous AI authority profile.
 - [0x1 Core and Client Architecture](18-core-and-client-architecture.md) — shared Rust product engine, WebAssembly and UniFFI boundaries, peer Web/iOS clients, MapLibre, and GPU fallback contracts.

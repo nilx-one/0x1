@@ -11,52 +11,51 @@ Key states:
 | State | Contract |
 |---|---|
 | `active` | May sign; exactly one device |
-| `dormant` | Encrypted and unable to sign; unwrap requires the recovery authority defined below |
+| `dormant` | Encrypted and unable to sign; becomes `active` only through a transition signed by the `active` device, or through the recovery authority defined below |
 | `dead` | Explicitly erased |
 
-Transfers between a user's own devices require both devices online, mandatory 2FA, and a synchronous local or memory-only handoff. The protocol MUST NOT create an asynchronous key archive.
+Each device keeps its own signing key, and a key never leaves the device that created it. A Bond MAY therefore hold several device keys, for example one for each [native device](02-glossary.md#native-device) and one for its [hosted device](#hosted-device), but exactly one of them is `active`.
+
+Moving signing authority between a person's own devices does not move a key. The `active` device signs a transition that makes another of the Bond's devices `active` and itself `dormant`. The transition requires both devices online and two factors with separate purposes. Authentication on the device that becomes active, by a password or a provider sign-in, distinguishes the Bond's person from anyone else. Confirmation on the `active` device verifies the device that becomes active and brings its state current through the sync. The protocol MUST NOT create an asynchronous key archive.
 
 A device transition changes future signing authority. It MUST NOT rewrite signatures already present in terminal BondChain histories.
 
+## Hosted Device
+
+Architectural decision: the operator custodies one device for each Bond that uses clients which keep no Bond state of their own. Those clients are hosted clients: a browser, the Telegram bot chat, a Telegram Mini App, or another host that keeps no Bond state. They all act for the Bond through its one hosted device.
+
+- **One per Bond.** Every hosted client of a Bond uses the same hosted device, the same key and the same state. However many hosted clients a Bond signs in to, it has at most one hosted device key. A Bond with ten native devices and any number of hosted clients holds eleven device keys.
+- **Key.** The hosted device generates its key and MUST NOT export it, to a native device, an operator role, another Bond, or an archive.
+- **Signing.** The hosted device signs a human commitment under `sk_bond` only on the person's explicit action in the Bond's active hosted client, and only while it is the Bond's `active` device. It MUST NOT sign on its own initiative, on a schedule, or for the operator. While a native device is `active`, the hosted device key is `dormant` and cannot sign.
+- **State.** The hosted device keeps the Bond's state encrypted at rest under a key scoped to that Bond. The operator MUST NOT combine the state of several Bonds' hosted devices into an index, a projection, or a social graph.
+- **Transfer.** The hosted device decrypts the Bond's state and delivers it to a native device only within an activation the person started, and the native device encrypts it again under its own keys. A move from a native device to the hosted device is the same in reverse. The hosted device MUST NOT push Bond state to another device by itself.
+- **No recovery.** A hosted device is not a recovery authority, an escrow service, or a recovery archive. It MUST NOT restore the authority of a lost native device; a lost `active` native device follows `REC-REQ`.
+
+Custody is a technical capability, not authority under the [Protocol Laws](00-protocol-laws.md): holding the key lets the hosted device carry out the person's action and nothing else. It also means the operator's infrastructure can decrypt a hosted device's state. A person who needs a Bond whose state the operator cannot read uses only native devices.
+
 ## Single Active Client
 
-The single-active rule also governs client sessions. A client session is either active or inactive. At any time at most one authenticated client of a Bond is active: one client, in one [host](02-glossary.md), on one device. Other authenticated clients of the same Bond MAY stay signed in as inactive. An inactive client can show what its host is authorized to show, but it cannot act for the Bond.
+The single-active rule also governs client sessions. A client session is either active or inactive. At any time a Bond has at most one active client. All hosted clients of a Bond count as one client, the hosted client, because they act through one [hosted device](#hosted-device) with one state. Every other client is one client, in one [host](02-glossary.md), on one device.
 
-A client is presented to the person by device and host, for example `iPhone Air · Safari`, `iPhone Air · Telegram`, or `iPad · Discord`.
+- While the hosted device is the Bond's `active` device, every authenticated hosted client of the Bond is active, together. A browser, the Telegram bot chat, and a Telegram Mini App MAY act for the Bond at the same time, on one physical device or on several.
+- While a native device is `active`, every hosted client is inactive.
 
-### Telegram chat and embedded Mini App: one logical client
+Other authenticated clients of the same Bond MAY stay signed in as inactive. An inactive client can show what its host is authorized to show, but it cannot act for the Bond.
 
-Telegram bot chat and its embedded Telegram Mini App are **two presentation
-surfaces of one logical Telegram product client** only when Core verifies that
-both are bound to the same Bond, Telegram host and **device-specific**
-product-session context. Changing between those already authorized surfaces
-does not create another active client, activation request or session epoch.
-Core owns this decision and the active/inactive state; neither provider
-adapter nor UI may establish it.
+A client is presented to the person by device and host, for example `iPhone Air · 0x1`, `iPad · 0x1`, or, for the hosted client, `Telegram · Safari`.
 
-A trusted Telegram Bot API update proves a Telegram **sender**, not a device,
-Bond or active session. Mini App signed `initData` verifies a provider launch,
-not device continuity, Bond ownership or active session. Before allowing a
-second surface to act under an existing logical session, Core MUST validate a
-fresh, short-lived, single-use continuity proof bound to that logical session,
-the authenticated AIS provider subject, and the **same device and host**.
-A username, `chat_id`, forwarded message, callback data, bare URL, existing
-login, or copied cookie alone MUST NOT qualify. Credentials and capability
-grants remain specific to each surface; neither chat nor WebView may reuse
-the other's bearer token, browser cookie or signing material.
+### Hosted clients act together
 
-If Core cannot establish device/Bond/session continuity, the surface MUST
-remain unauthorized, show a typed failure, and never silently create,
-attach to, or activate another client. A different physical Telegram device,
-Safari or Discord remains a separate client and follows the **confirmed
-Single Active Client activation plus sync** defined below. This document
-does not claim that the required Core device-continuity evidence/API is
-implemented; it is a release-blocking dependency.
+Architectural decision: a hosted client joins the active hosted client by authentication alone. It needs no confirmation on another hosted client, because they share one device and one state and there is nothing to sync. Telegram bot chat, a Telegram Mini App, and a browser therefore share one product session for the Bond, whatever physical device each runs on, and changing between them creates no activation request and no new session epoch. Core owns this decision and the active or inactive state; neither a provider adapter nor UI may establish it.
 
-Activation passes to another client only through one of these routes:
+Each hosted surface still authenticates on its own. A trusted Telegram Bot API update proves a Telegram **sender**, and it acts for a Bond only when that sender is the Telegram account linked to the Bond. Mini App signed `initData` verifies a provider launch, and it yields a session only after Core validates it. A WebView opened from the chat MUST present a fresh, short-lived, single-use Core-issued proof bound to the Bond and the authenticated provider subject. A username, `chat_id`, forwarded message, callback data, bare URL, or copied cookie alone MUST NOT qualify. Credentials and capability grants remain specific to each surface; no surface may reuse another's bearer token, browser cookie, or signing material. A surface Core cannot authenticate MUST remain unauthorized, show a typed failure, and never silently attach to the Bond.
+
+Because hosted clients act together, the hosted device receives actions from several clients concurrently. It MUST apply a Bond's actions in one order. It MUST sign a human commitment only for an explicit action the person took in one hosted client, and MUST NOT sign it twice because two clients submitted it. [Protocol Constants and Open Questions](17-protocol-constants-and-open-questions.md#hosted-device-and-device-transitions) holds the conflict rules for concurrent hosted actions.
+
+Activation between the hosted client and a native device, or between two native devices, passes only through one of these routes:
 
 1. **Confirmation on the active client, then sync.** The requesting client sends an activation request that names its device and host. The active client shows that request with an explicit accept and decline. Accept starts a sync: the active client uploads its state and the requester receives it. The requester becomes active and the previous client inactive, still signed in, only when that sync completes. Decline, cancellation, expiry, or an interrupted sync changes nothing.
-2. **Authentication with no active client.** A client that authenticates while the Bond has no active session becomes active. While another client is active, every authentication method (a password today, a passkey later, a verified email, or host-supplied material) yields an inactive session only, and activation still requires route 1.
+2. **Authentication with no active client.** A client that authenticates while the Bond has no active session becomes active. A hosted client that authenticates while the hosted device is `active` joins the active hosted client. While a native device is active, or while the hosted device is active and a native device authenticates, every authentication method (a password today, a passkey later, a verified email, or host-supplied material) yields an inactive session only, and activation still requires route 1.
 
 No other route exists. The active client's confirmation requires no second factor. A silent active client is never overridden: an unanswered request expires, no objection window activates a client, and no authentication method substitutes for the active client's confirmation. Client activation has no recovery route of its own. Recovery exists only through a BondChain, as `REC-REQ` below defines.
 
@@ -73,9 +72,27 @@ requester (inactive)
 authentication with no active session -> active
 ```
 
-[Telegram-to-Browser Client Activation UX](15-telegram-browser-session-handoff.md) applies these routes to a move from the Telegram Mini App to a browser and defines the sync, the terminal states, and the observable client states.
+### Activation across client types
 
-Returning to a client that was active earlier is route 1: one control on the inactive client sends the request, and the active client confirms it. The protocol MUST NOT activate an inactive client without the active client's confirmation merely because both clients appear to be on the same device. Separate hosts on one device share no storage the server can treat as proof that they are co-located.
+Which client is active and which device holds the `active` key move together. Two hosted clients never activate each other: they are active together. What an activation carries depends on the two clients:
+
+| Active client | Requesting client | What moves when the activation completes |
+|---|---|---|
+| hosted | native | The session, signing authority from the hosted device to the native device, and the Bond's state, decrypted by the hosted device and encrypted again by the native device. |
+| native | hosted | The session, signing authority from the native device to the hosted device, and the Bond's state, uploaded by the native device and encrypted by the hosted device. |
+| native | native | The session, signing authority between the two native devices, and the Bond's state. |
+
+### Signing in on another client
+
+A client on which the Bond holds no session first authenticates fully, with a password or a provider sign-in. A hosted client that authenticates while the hosted device is `active` is active at once, as route 2 defines. In every other case authentication yields an inactive session.
+
+A client that still holds the Bond's inactive session needs no new authentication.
+
+When the activation moves the active device, the requesting client first asks the person to confirm that the game moves from the named active client, and only then sends the activation request. The active client, native or hosted, confirms it as route 1 defines. The authentication proves the person. The confirmation on the active client verifies the requesting client and starts the sync that brings its state current. These are the two factors of a transition between devices.
+
+[Hosted-to-Native Client Activation UX](15-telegram-browser-session-handoff.md) applies these routes to a move between the hosted client and a native app and defines the sync, the terminal states, and the observable client states.
+
+Returning to a native device or to the hosted client after another device was active is route 1: one control on the inactive client sends the request, and the active client confirms it. The protocol MUST NOT activate an inactive client without the active client's confirmation merely because both clients appear to be on the same device. Separate hosts on one device share no storage the server can treat as proof that they are co-located.
 
 For seeds purchases, a [Single Active Client write-boundary check](product-direction/authoritative-seeds-wallet.md) MUST be performed inside the same authoritative transaction as the debit and product grant. A competing, genuine activation request before the lock cancels an uncommitted spend; a mere login attempt does not. A client activation cannot split a completed transaction.
 
@@ -83,7 +100,7 @@ Host-supplied authentication material, such as Telegram `initData` or a Discord 
 
 An activation request MUST NOT reveal the requesting device, host, or Bond on a lock screen, matching the notification rule for `REC-REQ`.
 
-Client activation moves a session. It does not move or mint signing authority. Once native signing keys exist, the active client is the one on the device holding the `active` signing key, a handoff between the person's own devices follows the synchronous handoff above, and a silent active device's signing authority moves only through `REC-REQ` and the live-device objection window.
+Client activation moves a session and never mints signing authority. Hosted clients never activate each other, so an activation always involves a native device: the active client is the one on the device holding the `active` signing key, completing the activation moves signing authority by the transition in [Single Active Device](#single-active-device), and no key moves. A silent active device's signing authority moves only through `REC-REQ` and the live-device objection window.
 
 ## Lost Device
 
@@ -203,10 +220,16 @@ Deltas are fixed where CONTINUE remains eligible: `Delta level = 0`, recovering 
 8. Recovery rewards do not increase relationship depth.
 9. `REC-REQ` MUST carry a `bch_id` the assisting Bond independently holds and verifies against that BondChain's genesis before out-of-band code confirmation; `counterpart_hint` alone MUST NOT authorize a request.
 10. A `DEVICE-REVOKE` reached through `REC-REQ` MUST NOT finalize against an `active` `old_device_pk` before the live-device objection window elapses without objection.
-11. At most one authenticated client of a Bond is active at a time; other authenticated clients MAY remain signed in as inactive and cannot act for the Bond.
-12. While a Bond has an active client, authentication alone yields an inactive session; activation requires the active client's confirmation and a completed sync. Authentication yields the active session only when the Bond has no active session.
+11. At most one client of a Bond is active at a time, and all of its hosted clients count as one client; other authenticated clients MAY remain signed in as inactive and cannot act for the Bond.
+12. While a Bond has an active client, authentication alone yields an inactive session, except that a hosted client joins an active hosted client; activation between devices requires the active client's confirmation and a completed sync. Authentication otherwise yields the active session only when the Bond has no active session.
 13. Apparent co-location on one device never activates a client without the active client's confirmation.
 14. Host-supplied authentication material establishes a session and MUST NOT act as the long-lived session credential.
 15. A silent active client is never overridden: no objection window, second factor, or other authentication method activates another client, and client activation has no recovery route outside `REC-REQ`.
+16. A device key never leaves the device that created it. Signing authority moves between a person's own devices only by a transition signed by the `active` device.
+17. A Bond has at most one hosted device, and all of its hosted clients use it.
+18. A hosted device signs only on the person's explicit action in the Bond's active hosted client, and never while another device is `active`.
+19. A hosted device transfers Bond state to a native device only within an activation the person started.
+20. A hosted device is not a recovery authority, an escrow service, or a recovery archive.
+21. Hosted clients of a Bond are active together while the hosted device is `active`; none needs another's confirmation, and the hosted device applies their actions in one order and signs each explicit action at most once.
 
 <!-- © 2026 aiaiaiai · aiaiaiai.org -->

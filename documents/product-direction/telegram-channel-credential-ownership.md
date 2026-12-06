@@ -31,9 +31,9 @@ The inter-service proof channel must authenticate *both* workload identities (fo
 
 Bot-initiated commands additionally need a versioned Core Gateway contract: verified channel subject, explicit action, idempotency key tied to Telegram `update_id`/callback, scoped product session, typed refusal and durable side-effect result. Do not trust a chat ID or message button as a gameplay permission.
 
-## Chat ↔ Mini App: no fabricated device proof
+## Chat ↔ Mini App: hosted clients, no fabricated device proof
 
-Chat and embedded Mini App are two product presentations. The same Telegram user ID on both proves **account correlation only**. Bot API does not disclose an authoritative physical device identifier. A shared *active* product session is permitted only if Core independently verifies Bond, host, device and a fresh single-use, audience-bound continuation proof under [0x1 #90](https://github.com/nilx-one/0x1/pull/90) / [Core #122](https://github.com/nilx-one/core/issues/122). If this cannot be proven, reject the join and use the confirmed Single Active Client transfer + sync instead. Bot `/open` must fail closed until the gate exists; no signed proof or authority is included in a Telegram URL.
+Chat and embedded Mini App are two product presentations. The same Telegram user ID on both proves **account correlation only**. Bot API does not disclose an authoritative physical device identifier. Both are hosted clients and share the Bond's active product session without proving one physical device, as [Devices and Recovery](../15-devices-and-recovery.md#hosted-clients-act-together) defines (0x1 #98 supersedes the device-continuity requirement of [0x1 #90](https://github.com/nilx-one/0x1/pull/90)). Each surface still authenticates on its own: a bot update only from the Telegram account linked to the Bond, and a WebView opened by `/open` only with a fresh single-use, audience-bound Core-issued proof ([Core #122](https://github.com/nilx-one/core/issues/122)). Bot `/open` must fail closed until that proof exists; no signed proof or authority is included in a Telegram URL.
 
 ## Distinct credentials
 
