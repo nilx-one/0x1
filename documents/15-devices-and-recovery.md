@@ -46,7 +46,7 @@ A client is presented to the person by device and host, for example `iPhone Air 
 
 ### Hosted clients act together
 
-Architectural decision: a hosted client joins the active hosted client by authentication alone. It needs no confirmation on another hosted client, because they share one device and one state and there is nothing to sync. Telegram bot chat, a Telegram Mini App, and a browser therefore share one product session for the Bond, whatever physical device each runs on, and changing between them creates no activation request and no new session epoch. Core owns this decision and the active or inactive state; neither a provider adapter nor UI may establish it.
+Architectural decision: a hosted client joins the active hosted client by authentication alone, outside an [activation freeze](#activation-freeze). It needs no confirmation on another hosted client, because they share one device and one state and there is nothing to sync. Telegram bot chat, a Telegram Mini App, and a browser therefore share one product session for the Bond, whatever physical device each runs on, and changing between them creates no activation request and no new session epoch. Core owns this decision and the active or inactive state; neither a provider adapter nor UI may establish it.
 
 Each hosted surface still authenticates on its own. A trusted Telegram Bot API update proves a Telegram **sender**, and it acts for a Bond only when that sender is the Telegram account linked to the Bond. Mini App signed `initData` verifies a provider launch, and it yields a session only after Core validates it. A WebView opened from the chat MUST present a fresh, short-lived, single-use Core-issued proof bound to the Bond and the authenticated provider subject. A username, `chat_id`, forwarded message, callback data, bare URL, or copied cookie alone MUST NOT qualify. Credentials and capability grants remain specific to each surface; no surface may reuse another's bearer token, browser cookie, or signing material. A surface Core cannot authenticate MUST remain unauthorized, show a typed failure, and never silently attach to the Bond.
 
@@ -55,7 +55,9 @@ Because hosted clients act together, the hosted device receives actions from sev
 Activation between the hosted client and a native device, or between two native devices, passes only through one of these routes:
 
 1. **Confirmation on the active client, then sync.** The requesting client sends an activation request that names its device and host. The active client shows that request with an explicit accept and decline. Accept starts a sync: the active client uploads its state and the requester receives it. The requester becomes active and the previous client inactive, still signed in, only when that sync completes. Decline, cancellation, expiry, or an interrupted sync changes nothing.
-2. **Authentication with no active client.** A client that authenticates while the Bond has no active session becomes active. A hosted client that authenticates while the hosted device is `active` joins the active hosted client. While a native device is active, or while the hosted device is active and a native device authenticates, every authentication method (a password today, a passkey later, a verified email, or host-supplied material) yields an inactive session only, and activation still requires route 1.
+2. **Authentication on the `active` device.** A client that authenticates on the device that holds the Bond's `active` key becomes active when the Bond has no active session: a native client on that native device, or a hosted client when the hosted device is `active`. A hosted client that authenticates while the hosted device is `active` also joins an active hosted client, unless an activation is frozen as [Activation freeze](#activation-freeze) defines. On every other device, every authentication method (a password today, a passkey later, a verified email, or host-supplied material) yields an inactive session only, and activation still requires route 1.
+
+No active session does not mean no `active` device. When every session of a Bond ends, its `active` key stays where it is, and so does the authority to sign. A sign-in on another device MUST NOT take that authority by itself: it yields an inactive session, and activation requires route 1 with the `active` device, which the person signs in to again to confirm, or `REC-REQ` when that device is lost or unreachable.
 
 No other route exists. The active client's confirmation requires no second factor. A silent active client is never overridden: an unanswered request expires, no objection window activates a client, and no authentication method substitutes for the active client's confirmation. Client activation has no recovery route of its own. Recovery exists only through a BondChain, as `REC-REQ` below defines.
 
@@ -69,8 +71,18 @@ requester (inactive)
        decline                 -> no change
        no answer within TTL    -> request expires, no change
 
-authentication with no active session -> active
+authentication on the active device, no active session -> active
+authentication on any other device                  -> inactive
 ```
+
+### Activation freeze
+
+From the moment the active client approves an activation that moves the active device until the request ends, the activation is frozen:
+
+- No client of the Bond may change Bond state. Core refuses every write, and the hosted client and the native client alike show the transfer card instead of the world.
+- The `active` device MUST NOT sign a BondChain record or any other commitment, except the transition that completes the activation.
+- A hosted client that authenticates during the freeze yields an inactive session. It joins the active hosted client only if the request ends without a switch: `declined`, `objected`, `cancelled`, `superseded`, `expired`, or `interrupted`. After a `completed` switch it stays inactive.
+- A request still `pending` freezes nothing: the active client keeps acting until it approves.
 
 ### Activation across client types
 
@@ -221,7 +233,7 @@ Deltas are fixed where CONTINUE remains eligible: `Delta level = 0`, recovering 
 9. `REC-REQ` MUST carry a `bch_id` the assisting Bond independently holds and verifies against that BondChain's genesis before out-of-band code confirmation; `counterpart_hint` alone MUST NOT authorize a request.
 10. A `DEVICE-REVOKE` reached through `REC-REQ` MUST NOT finalize against an `active` `old_device_pk` before the live-device objection window elapses without objection.
 11. At most one client of a Bond is active at a time, and all of its hosted clients count as one client; other authenticated clients MAY remain signed in as inactive and cannot act for the Bond.
-12. While a Bond has an active client, authentication alone yields an inactive session, except that a hosted client joins an active hosted client; activation between devices requires the active client's confirmation and a completed sync. Authentication otherwise yields the active session only when the Bond has no active session.
+12. Authentication yields an active session only on the device that holds the `active` key: when the Bond has no active session, or when a hosted client joins an active hosted client outside an activation freeze. Everywhere else it yields an inactive session, and activation between devices requires the active client's confirmation and a completed sync, or `REC-REQ`.
 13. Apparent co-location on one device never activates a client without the active client's confirmation.
 14. Host-supplied authentication material establishes a session and MUST NOT act as the long-lived session credential.
 15. A silent active client is never overridden: no objection window, second factor, or other authentication method activates another client, and client activation has no recovery route outside `REC-REQ`.
@@ -230,6 +242,8 @@ Deltas are fixed where CONTINUE remains eligible: `Delta level = 0`, recovering 
 18. A hosted device signs only on the person's explicit action in the Bond's active hosted client, and never while another device is `active`.
 19. A hosted device transfers Bond state to a native device only within an activation the person started.
 20. A hosted device is not a recovery authority, an escrow service, or a recovery archive.
-21. Hosted clients of a Bond are active together while the hosted device is `active`; none needs another's confirmation, and the hosted device applies their actions in one order and signs each explicit action at most once.
+21. Hosted clients of a Bond are active together while the hosted device is `active`; none needs another's confirmation outside an activation freeze, and the hosted device applies their actions in one order and signs each explicit action at most once.
+22. Having no active session never moves or releases the `active` key; a sign-in on another device cannot take signing authority without the `active` device's confirmation and a completed sync, or `REC-REQ`.
+23. While an activation is frozen, no client of the Bond changes its state, the `active` device signs nothing but the transition that completes the activation, and a client that authenticates in that time stays inactive until the request ends.
 
 <!-- © 2026 aiaiaiai · aiaiaiai.org -->
