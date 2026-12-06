@@ -16,7 +16,7 @@ Key states:
 
 Each device keeps its own signing key, and a key never leaves the device that created it. A Bond MAY therefore hold several device keys, for example one for each [native device](02-glossary.md#native-device) and one for its [hosted device](#hosted-device), but exactly one of them is `active`.
 
-Moving signing authority between a person's own devices does not move a key. The `active` device signs a transition that makes another of the Bond's devices `active` and itself `dormant`. The transition requires both devices online and two factors: an authenticated session on the device that becomes active, and the person's explicit confirmation on the `active` device. The protocol MUST NOT create an asynchronous key archive.
+Moving signing authority between a person's own devices does not move a key. The `active` device signs a transition that makes another of the Bond's devices `active` and itself `dormant`. The transition requires both devices online and two factors with separate purposes. Authentication on the device that becomes active, by a password or a provider sign-in, distinguishes the Bond's person from anyone else. Confirmation on the `active` device verifies the device that becomes active and brings its state current through the sync. The protocol MUST NOT create an asynchronous key archive.
 
 A device transition changes future signing authority. It MUST NOT rewrite signatures already present in terminal BondChain histories.
 
@@ -105,7 +105,7 @@ A client on which the Bond holds no session first authenticates fully, with a pa
 
 A client that still holds the Bond's inactive session needs no new authentication.
 
-In both cases the requesting client first asks the person to confirm that the game moves from the named active client, and only then sends the activation request. The active client, native or hosted, confirms it as route 1 defines. The authenticated session on the requesting client and the confirmation on the active client are the two factors of a transition between devices.
+In both cases the requesting client first asks the person to confirm that the game moves from the named active client, and only then sends the activation request. The active client, native or hosted, confirms it as route 1 defines. The authentication proves the person. The confirmation on the active client verifies the requesting client and starts the sync that brings its state current. These are the two factors of a transition between devices.
 
 [Telegram-to-Browser Client Activation UX](15-telegram-browser-session-handoff.md) applies these routes to a move from the Telegram Mini App to a browser and defines the sync, the terminal states, and the observable client states.
 
