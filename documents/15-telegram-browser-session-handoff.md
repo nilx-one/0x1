@@ -72,13 +72,13 @@ A request is open while it is `pending`, `approved`, or `syncing`. It ends in ex
 | `declined` | The active client answered **«Це не я»** before approving | Hosted client remains active |
 | `objected` | The active client withdrew after approving and before the switch | Hosted client remains active |
 | `cancelled` | The requesting client cancelled or signed out | Hosted client remains active |
-| `superseded` | Another inactive client of the same Bond sent a newer request | Hosted client remains active; the newer request proceeds |
+| `superseded` | Another inactive client of the same Bond sent a newer request while the existing request was `pending` | Hosted client remains active; the newer request proceeds |
 | `expired` | No answer in time, the sync deadline passed, or the requesting session ended | Hosted client remains active |
 | `interrupted` | The last hosted client signed out, the active client changed, or the upload did not finish | No switch; a fresh request is required |
 
 - **«Це не я»** explicitly rejects and may offer **«Перевірити безпеку»**. The hosted client remains active; the native app receives `activation_rejected` without leaking sensitive device information.
 - Nothing activates the native app silently. An unanswered request expires. There is no objection-window activation and no alternative confirmation route.
-- At most one request per Bond is open. A request from another inactive client supersedes it. The same client asking again while its request is open receives that same request. Replayed and double-tapped decisions, including one decision made in two hosted clients, return the same terminal result.
+- At most one request per Bond is open. A request from another inactive client supersedes it only while it is `pending`. Once `approved` or `syncing`, a different client's request is refused with `activation_frozen` (HTTP 409); the open request, its progress and deadline remain unchanged. A sign-in during this freeze stays inactive and does not supersede the request. This refusal is not a terminal outcome. The same requesting client asking again while its request is open receives that same request. Replayed and double-tapped decisions, including one decision made in two hosted clients, return the same terminal result.
 - An app restart resumes the open request only through the requesting client's own session; a guessed request ID is insufficient.
 - If every active session ended, the `active` key has not moved. An inactive session cannot request activation from nobody and shows `sign_in_required`. A sign-in on the device that holds the `active` key becomes active without a request; a sign-in on any other device stays inactive and requests activation, which the person confirms after signing in on the `active` device again, or recovers through `REC-REQ` when that device is lost.
 - A bot notification is a delivery channel, not proof that a hosted session is active, and never a way to decide. If the Telegram account is not linked or delivery fails, the request still waits in the hosted client and expires normally. Bot messages are never sent to arbitrary IDs.
@@ -126,6 +126,7 @@ No state makes a client active before its sync completes, so there is no "active
 12. After approval and until the request ends, Core refuses every Bond write, the hosted device signs no BondChain record, and a browser or bot that signs in stays inactive; it joins the hosted client only if the request ends without a switch.
 10. The steps and percentage shown by all clients equal Core's values, and the payload is deleted at every terminal state.
 11. Motion-reduced UI and screen-reader messages convey the same states without relying on visual effects.
+13. A different inactive client can supersede a `pending` request, but during both `approved` and `syncing` its request receives `activation_frozen` (HTTP 409) without changing the existing request, progress or deadline. A new sign-in remains inactive and creates no replacement request; the original requester may resume and complete the transfer.
 
 ## Hosted-client acceptance
 
