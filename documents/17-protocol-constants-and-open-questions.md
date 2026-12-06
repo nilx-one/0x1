@@ -556,7 +556,7 @@ AI memory or runtime observations follow the same evidence boundary by default: 
 - how the operator isolates hosted device keys and limits its own access to them;
 - the lifecycle of the per-Bond key that encrypts a hosted device's state;
 - how the hosted device relates to the Stage 1 server state that exists before native identity keys do;
-- the conflict rules for actions that several hosted clients submit concurrently: ordering, idempotency keys, and what a client sees when another hosted client's action changed the state first.
+- the retention period of an `action_id` outcome, which [Concurrent hosted actions](15-devices-and-recovery.md#concurrent-hosted-actions) leaves as "as long as the action can still be retried".
 
 ## Change Control
 
