@@ -75,6 +75,15 @@ authentication on the active device, no active session -> active
 authentication on any other device                  -> inactive
 ```
 
+### Concurrent hosted actions
+
+Hosted clients of a Bond act through one hosted device, so several of them can submit an action at the same time. The hosted device resolves this without any client's coordination:
+
+- **One order.** The hosted device applies the Bond's actions one at a time, in the order it receives them. It keeps no state version and performs no version check: an action is applied against the state as it is when its turn comes, and the last write wins. A client MUST NOT assume that the state it displayed is the state its action meets.
+- **One signature per action.** A client generates an `action_id` when the person starts an explicit action, and sends the same `action_id` with every retry of it. The hosted device keeps the outcome of each `action_id` for as long as the action can still be retried. A repeat of a known `action_id`, from a double tap, a reconnect, or another hosted client forwarding the same action, returns that outcome and signs nothing again. Two clients whose people each started the same action have different `action_id` values and are two actions.
+- **An action that no longer applies.** The hosted device does not apply an action whose own rules no longer hold against the state it meets, for example an item that is gone. It answers with a typed refusal that carries the current state, applies nothing, signs nothing, and repeats nothing on its own. The client shows the current state, and the person decides whether to act again.
+- **No effect on activation.** These rules apply while the hosted device is `active` and outside an activation freeze, which refuses every Bond write.
+
 ### Activation freeze
 
 From the moment the active client approves an activation that moves the active device until the request ends, the activation is frozen:
@@ -277,5 +286,6 @@ Deltas are fixed where CONTINUE remains eligible: `Delta level = 0`, recovering 
 22. Having no active session never moves or releases the `active` key; a sign-in on another device cannot take signing authority without the `active` device's confirmation and a completed sync, or `REC-REQ`.
 23. While an activation is frozen, no client of the Bond changes its state, the `active` device signs nothing but the transition that completes the activation, and a client that authenticates in that time stays inactive until the request ends.
 24. A device transition is a `DEVICE-TRANSITION` signed by both devices and bound to the completed sync. It starts no key epoch and forces no `REKEY`; non-terminal BondChains learn of it through `DEVICE-SUCCEED` before the new device's first record.
+25. Hosted clients' concurrent actions are applied in one order by the hosted device with last-write-wins, each `action_id` is applied and signed at most once, and an action that no longer applies is refused with the current state.
 
 <!-- © 2026 aiaiaiai · aiaiaiai.org -->
