@@ -17,7 +17,7 @@ A Bond active in the Telegram Mini App opens 0x1 in a browser. The browser signs
 - **Only the active client approves.** The decision is made inside the active client's own session. A password, a verified email, a Telegram account, or any other authentication method is not an approval and cannot bypass it. A sign-in becomes active directly only when the Bond has no active session at all.
 - **No second factor.** Approval asks for no password re-entry and no passkey.
 - **Session epoch.** Core keeps one server-side counter per Bond that advances whenever the active client changes. A request records the epoch it was created under, and the switch commits only if the epoch still matches. Clients never send the epoch.
-- **Activation always syncs.** A switch between two signed-in clients always carries a sync and happens only when that sync completes.
+- **Activation always syncs.** A switch between two signed-in clients always carries a sync and happens only when that sync completes. Between two hosted clients, such as the Telegram Mini App and a browser, both use the Bond's [hosted device](15-devices-and-recovery.md#hosted-device): the sync carries no payload, and the `sync` step is done as soon as the active client approves. The upload and delivery below apply when a native device takes part.
 - **No recovery route.** Client activation has no recovery of its own. Recovery exists only through a BondChain (`bch`), as `REC-REQ` in [Devices and Recovery](15-devices-and-recovery.md) defines.
 
 ## Telegram chat ↔ embedded Mini App (same logical host)

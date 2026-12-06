@@ -11,12 +11,27 @@ Key states:
 | State | Contract |
 |---|---|
 | `active` | May sign; exactly one device |
-| `dormant` | Encrypted and unable to sign; unwrap requires the recovery authority defined below |
+| `dormant` | Encrypted and unable to sign; becomes `active` only through a transition signed by the `active` device, or through the recovery authority defined below |
 | `dead` | Explicitly erased |
 
-Transfers between a user's own devices require both devices online, mandatory 2FA, and a synchronous local or memory-only handoff. The protocol MUST NOT create an asynchronous key archive.
+Each device keeps its own signing key, and a key never leaves the device that created it. A Bond MAY therefore hold several device keys, for example one for each [native device](02-glossary.md#native-device) and one for its [hosted device](#hosted-device), but exactly one of them is `active`.
+
+Moving signing authority between a person's own devices does not move a key. The `active` device signs a transition that makes another of the Bond's devices `active` and itself `dormant`. The transition requires both devices online and two factors: an authenticated session on the device that becomes active, and the person's explicit confirmation on the `active` device. The protocol MUST NOT create an asynchronous key archive.
 
 A device transition changes future signing authority. It MUST NOT rewrite signatures already present in terminal BondChain histories.
+
+## Hosted Device
+
+Architectural decision: the operator custodies one device for each Bond that uses clients which keep no Bond state of their own. Those clients are hosted clients: a browser, the Telegram bot chat, a Telegram Mini App, or another host that keeps no Bond state. They all act for the Bond through its one hosted device.
+
+- **One per Bond.** Every hosted client of a Bond uses the same hosted device, the same key and the same state. However many hosted clients a Bond signs in to, it has at most one hosted device key. A Bond with ten native devices and any number of hosted clients holds eleven device keys.
+- **Key.** The hosted device generates its key and MUST NOT export it, to a native device, an operator role, another Bond, or an archive.
+- **Signing.** The hosted device signs a human commitment under `sk_bond` only on the person's explicit action in the Bond's active hosted client, and only while it is the Bond's `active` device. It MUST NOT sign on its own initiative, on a schedule, or for the operator. While a native device is `active`, the hosted device key is `dormant` and cannot sign.
+- **State.** The hosted device keeps the Bond's state encrypted at rest under a key scoped to that Bond. The operator MUST NOT combine the state of several Bonds' hosted devices into an index, a projection, or a social graph.
+- **Transfer.** The hosted device decrypts the Bond's state and delivers it to a native device only within an activation the person started, and the native device encrypts it again under its own keys. A move from a native device to the hosted device is the same in reverse. The hosted device MUST NOT push Bond state to another device by itself.
+- **No recovery.** A hosted device is not a recovery authority, an escrow service, or a recovery archive. It MUST NOT restore the authority of a lost native device; a lost `active` native device follows `REC-REQ`.
+
+Custody is a technical capability, not authority under the [Protocol Laws](00-protocol-laws.md): holding the key lets the hosted device carry out the person's action and nothing else. It also means the operator's infrastructure can decrypt a hosted device's state. A person who needs a Bond whose state the operator cannot read uses only native devices.
 
 ## Single Active Client
 
@@ -73,6 +88,25 @@ requester (inactive)
 authentication with no active session -> active
 ```
 
+### Activation across client types
+
+Which client is active and which device holds the `active` key move together. What an activation carries depends on the two clients:
+
+| Active client | Requesting client | What moves when the activation completes |
+|---|---|---|
+| hosted | hosted | The session only. Both clients use the hosted device, so the sync carries no payload and no signing authority moves. |
+| hosted | native | The session, signing authority from the hosted device to the native device, and the Bond's state, decrypted by the hosted device and encrypted again by the native device. |
+| native | hosted | The session, signing authority from the native device to the hosted device, and the Bond's state, uploaded by the native device and encrypted by the hosted device. |
+| native | native | The session, signing authority between the two native devices, and the Bond's state. |
+
+### Signing in on another client
+
+A client on which the Bond holds no session first authenticates fully, with a password or a provider sign-in. While another client is active this yields an inactive session, as route 2 defines.
+
+A client that still holds the Bond's inactive session needs no new authentication.
+
+In both cases the requesting client first asks the person to confirm that the game moves from the named active client, and only then sends the activation request. The active client, native or hosted, confirms it as route 1 defines. The authenticated session on the requesting client and the confirmation on the active client are the two factors of a transition between devices.
+
 [Telegram-to-Browser Client Activation UX](15-telegram-browser-session-handoff.md) applies these routes to a move from the Telegram Mini App to a browser and defines the sync, the terminal states, and the observable client states.
 
 Returning to a client that was active earlier is route 1: one control on the inactive client sends the request, and the active client confirms it. The protocol MUST NOT activate an inactive client without the active client's confirmation merely because both clients appear to be on the same device. Separate hosts on one device share no storage the server can treat as proof that they are co-located.
@@ -83,7 +117,7 @@ Host-supplied authentication material, such as Telegram `initData` or a Discord 
 
 An activation request MUST NOT reveal the requesting device, host, or Bond on a lock screen, matching the notification rule for `REC-REQ`.
 
-Client activation moves a session. It does not move or mint signing authority. Once native signing keys exist, the active client is the one on the device holding the `active` signing key, a handoff between the person's own devices follows the synchronous handoff above, and a silent active device's signing authority moves only through `REC-REQ` and the live-device objection window.
+Client activation moves a session and never mints signing authority. Between two hosted clients it moves nothing else. When a native device takes part, the active client is the one on the device holding the `active` signing key, completing the activation moves signing authority by the transition in [Single Active Device](#single-active-device), and no key moves. A silent active device's signing authority moves only through `REC-REQ` and the live-device objection window.
 
 ## Lost Device
 
@@ -208,5 +242,11 @@ Deltas are fixed where CONTINUE remains eligible: `Delta level = 0`, recovering 
 13. Apparent co-location on one device never activates a client without the active client's confirmation.
 14. Host-supplied authentication material establishes a session and MUST NOT act as the long-lived session credential.
 15. A silent active client is never overridden: no objection window, second factor, or other authentication method activates another client, and client activation has no recovery route outside `REC-REQ`.
+16. A device key never leaves the device that created it. Signing authority moves between a person's own devices only by a transition signed by the `active` device.
+17. A Bond has at most one hosted device, and all of its hosted clients use it.
+18. A hosted device signs only on the person's explicit action in the Bond's active hosted client, and never while another device is `active`.
+19. A hosted device transfers Bond state to a native device only within an activation the person started.
+20. A hosted device is not a recovery authority, an escrow service, or a recovery archive.
+21. An activation between two hosted clients moves only the session.
 
 <!-- © 2026 aiaiaiai · aiaiaiai.org -->
