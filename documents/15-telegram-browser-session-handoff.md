@@ -94,7 +94,7 @@ A request is open while it is `pending`, `approved`, or `syncing`. It ends in ex
 | Switched | `authenticated_active`: world ready | `active_elsewhere`: inactive, recognized, **«Повернути сюди»** |
 | Declined | `activation_rejected`: retry or security explanation | `authenticated_active`: remains active |
 | Other terminal states | `activation_objected`, `activation_cancelled`, `activation_superseded`, `activation_expired`, `activation_interrupted`: outcome and retry | `authenticated_active` while still signed in |
-| Request refused during a transfer | `activation_frozen`: another transfer is in flight, retry when it ends | Unchanged: the transfer in flight continues |
+| Request refused during a transfer (API refusal, not a persisted client state) | `activation_frozen`: another transfer is in flight, retry when it ends | Unchanged: the transfer in flight continues |
 | No active session | `sign_in_required`: sign in on the `active` device, or request activation | Signed out; the hosted device keeps the `active` key |
 
 No state makes a client active before its sync completes, so there is no "active but still syncing" state. All UI states are projections of Core's authoritative state. Do not infer completion from animation, a bot message, or transport delivery acknowledgement.
@@ -122,12 +122,12 @@ No state makes a client active before its sync completes, so there is no "active
 5. After a decline or an active-side interruption, a fresh request is required even if the payload was uploaded, and the uploaded payload is gone.
 6. Hosted clients stay recognized after transfer, show active elsewhere, and can request return.
 7. After the active client approved, a request by another client is refused with `activation_frozen`, a sign-in stays inactive without asking, and the request in flight is not superseded.
-7. Bot messages and notification previews leak no Bond, requester device, host, or account details.
-8. Core refuses writes from an inactive client even when it still holds an authenticated session.
-9. A sign-in on a native app while a client is active yields an inactive session. With no active session it yields the active one only when that native device holds the `active` key; otherwise it stays inactive and needs a confirmed activation and sync, or `REC-REQ`. The confirmation asks for no password or passkey.
-12. After approval and until the request ends, Core refuses every Bond write, the hosted device signs no BondChain record, and a browser or bot that signs in stays inactive; it joins the hosted client only if the request ends without a switch.
-10. The steps and percentage shown by all clients equal Core's values, and the payload is deleted at every terminal state.
-11. Motion-reduced UI and screen-reader messages convey the same states without relying on visual effects.
+8. Bot messages and notification previews leak no Bond, requester device, host, or account details.
+9. Core refuses writes from an inactive client even when it still holds an authenticated session.
+10. A sign-in on a native app while a client is active yields an inactive session. With no active session it yields the active one only when that native device holds the `active` key; otherwise it stays inactive and needs a confirmed activation and sync, or `REC-REQ`. The confirmation asks for no password or passkey.
+11. After approval and until the request ends, Core refuses every Bond write, the hosted device signs no BondChain record, and a browser or bot that signs in stays inactive; it joins the hosted client only if the request ends without a switch.
+12. The steps and percentage shown by all clients equal Core's values, and the payload is deleted at every terminal state.
+13. Motion-reduced UI and screen-reader messages convey the same states without relying on visual effects.
 
 ## Hosted-client acceptance
 
