@@ -260,6 +260,13 @@ Ceremony:
 
 Deltas are fixed where CONTINUE remains eligible: `Delta level = 0`, recovering participant `Delta exp = 0`, assisting participant `Delta exp = +100`. The reward is a protocol constant, not a negotiable record field.
 
+### Hosted key custody and state
+
+- **Where the keys live.** The hosted device key and the key that encrypts a Bond's hosted state are created on the operator's server and live only there. Neither is ever transferred: not to a client, a native device, another Bond, or an archive. Hosted clients hold no key. They only initiate actions, and every signature is made on the server.
+- **Signing isolation.** The hosted device key lives in a signing service that is separate from the application runtime and exports no key. The service signs only an action the person explicitly started in the Bond's active hosted client, applied in the order and at most once per `action_id` as [Concurrent hosted actions](#concurrent-hosted-actions) require, and it records each signature. Operator roles outside the service cannot read the key.
+- **State key.** The state key is scoped to one Bond and is created when the Bond's hosted device is. It leaves the server in no form, so a hosted client never decrypts state itself.
+- **Stage 1 state.** The server state that exists before native identity keys do is the beginning of the Bond's hosted state: it is migrated into the hosted device in one step, encrypted under the Bond's state key, and has no separate life afterwards. Its data is not kept in two places.
+
 ## Invariants
 
 1. Device recovery does not rewrite terminal BondChain history.
@@ -287,5 +294,6 @@ Deltas are fixed where CONTINUE remains eligible: `Delta level = 0`, recovering 
 23. While an activation is frozen, no client of the Bond changes its state, the `active` device signs nothing but the transition that completes the activation, and a client that authenticates in that time stays inactive until the request ends.
 24. A device transition is a `DEVICE-TRANSITION` signed by both devices and bound to the completed sync. It starts no key epoch and forces no `REKEY`; non-terminal BondChains learn of it through `DEVICE-SUCCEED` before the new device's first record.
 25. Hosted clients' concurrent actions are applied in one order by the hosted device with last-write-wins, each `action_id` is applied and signed at most once, and an action that no longer applies is refused with the current state.
+26. The hosted device key and the per-Bond state key are created on the operator's server and never leave it; hosted clients hold no key, and the signing service exports none.
 
 <!-- © 2026 aiaiaiai · aiaiaiai.org -->

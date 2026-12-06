@@ -553,9 +553,7 @@ AI memory or runtime observations follow the same evidence boundary by default: 
 [Devices and Recovery](15-devices-and-recovery.md#hosted-device) fixes that a Bond keeps one key per device, that keys never move, and that one operator-run hosted device serves all of its hosted clients, which are active together. It fixes the device transition record in [Device Transition](15-devices-and-recovery.md#device-transition). It leaves open:
 
 - the maximum number of `DEVICE-SUCCEED` links a BondChain accepts in a row before its new device's first record. [Device Transition](15-devices-and-recovery.md#device-transition) fixes the record and that a transition starts no key epoch; this bound is its one open value;
-- how the operator isolates hosted device keys and limits its own access to them;
-- the lifecycle of the per-Bond key that encrypts a hosted device's state;
-- how the hosted device relates to the Stage 1 server state that exists before native identity keys do;
+- the rotation and destruction of the per-Bond state key, and the signing service's key backing (hardware module or enclave): [Hosted key custody and state](15-devices-and-recovery.md#hosted-key-custody-and-state) fixes where the keys live and that they never leave the server, not these values;
 - the retention period of an `action_id` outcome, which [Concurrent hosted actions](15-devices-and-recovery.md#concurrent-hosted-actions) leaves as "as long as the action can still be retried".
 
 ## Change Control
