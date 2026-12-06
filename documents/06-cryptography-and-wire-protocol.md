@@ -134,7 +134,7 @@ An implementation MUST reject a candidate `bond.chain` unless:
 2. each new record carries the authority required by its owning interaction contract and participant authority profile;
 3. each `h_prev` points to the previous accepted record;
 4. each record hash recomputes correctly;
-5. epoch transitions follow an authorized `REKEY`, `DEVICE-REVOKE`, or `CONTINUE` record where the lifecycle permits them;
+5. epoch transitions follow an authorized `REKEY`, `DEVICE-REVOKE`, or `CONTINUE` record where the lifecycle permits them, and a change of the signing device follows a `DEVICE-SUCCEED` chain that starts at the last key the history accepted ([Device Transition](15-devices-and-recovery.md#device-transition));
 6. no semantic record appears after the BondChain's terminal state.
 
 The protocol does not define merge conflict resolution because conflicting shared histories for one `bch_id` are outside the valid state space. Separate BondChains between the same two Bonds remain separate histories by construction.

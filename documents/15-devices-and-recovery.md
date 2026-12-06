@@ -114,6 +114,37 @@ An activation request MUST NOT reveal the requesting device, host, or Bond on a 
 
 Client activation moves a session and never mints signing authority. Hosted clients never activate each other, so an activation always involves a native device: the active client is the one on the device holding the `active` signing key, completing the activation moves signing authority by the transition in [Single Active Device](#single-active-device), and no key moves. A silent active device's signing authority moves only through `REC-REQ` and the live-device objection window.
 
+## Device Transition
+
+A device transition moves signing authority between two of a Bond's own devices. It is distinct from `DEVICE-REVOKE`, which invalidates a lost device.
+
+```text
+DEVICE-TRANSITION { transition_id, seq, prev_device_pk, next_device_pk, activation_digest, t, sig_prev, sig_next }
+```
+
+- `transition_id` is unique per transition, and `seq` increases by one for each transition of the Bond, so a replayed or reordered transition is rejected.
+- `prev_device_pk` is the `active` device's key and `next_device_pk` the key of the device that becomes `active`. `sig_prev` is the `active` device's signature over every other field. `sig_next` is the receiving device's signature over the same fields, made only after it holds the whole synced state.
+- `activation_digest` binds the transition to the completed sync it ends: the SHA-256 digest of the transferred payload, as the receiving client proved it. The transition is invalid without it.
+- The transition is held by the Bond's own devices. The relay and the operator do not receive it, and a counterpart receives only the projection below.
+- It takes effect when the activation completes and not before. While the activation is frozen the `active` device signs this record and nothing else. A hosted device signs it only on the person's explicit approval in an active hosted client.
+- The previous device becomes `dormant` and cannot sign. Its key is unchanged and unrevoked, because the person's own transition is not a loss.
+
+### Effect on BondChains
+
+A transition starts no new key epoch by itself and forces no `REKEY`. A non-terminal BondChain learns of it lazily:
+
+```text
+DEVICE-SUCCEED { prev_device_pk, next_device_pk, seq, t, sig_prev }
+```
+
+- `DEVICE-SUCCEED` is the pairwise projection of a `DEVICE-TRANSITION`: it omits `transition_id`, `activation_digest`, and `sig_next`, so a counterpart learns the key succession and nothing about the sync or the devices.
+- The first record that the new device signs in a non-terminal BondChain MUST be preceded by a `DEVICE-SUCCEED` in that BondChain. A counterpart accepts it only if `prev_device_pk` is the key it last accepted for that BondChain and `sig_prev` verifies.
+- After several transitions while a BondChain was idle, the BondChain receives each link in `seq` order, each signed by its predecessor, before the new device's record.
+- A counterpart takes no action and gives no consent. A `DEVICE-SUCCEED` does not need the counterpart online, which is why it replaces a `REKEY` handshake for a person's own transition.
+- A terminal BondChain never receives a `DEVICE-SUCCEED`. Its signatures stay valid as signed.
+
+Signing authority cannot move by a `DEVICE-SUCCEED` alone: a record signed by a device that was never `active` for the BondChain's last accepted key has no valid chain of succession and is rejected, as are records from a key a `DEVICE-REVOKE` has invalidated.
+
 ## Lost Device
 
 A lost active device is invalidated through an authorized device transition:
@@ -245,5 +276,6 @@ Deltas are fixed where CONTINUE remains eligible: `Delta level = 0`, recovering 
 21. Hosted clients of a Bond are active together while the hosted device is `active`; none needs another's confirmation outside an activation freeze, and the hosted device applies their actions in one order and signs each explicit action at most once.
 22. Having no active session never moves or releases the `active` key; a sign-in on another device cannot take signing authority without the `active` device's confirmation and a completed sync, or `REC-REQ`.
 23. While an activation is frozen, no client of the Bond changes its state, the `active` device signs nothing but the transition that completes the activation, and a client that authenticates in that time stays inactive until the request ends.
+24. A device transition is a `DEVICE-TRANSITION` signed by both devices and bound to the completed sync. It starts no key epoch and forces no `REKEY`; non-terminal BondChains learn of it through `DEVICE-SUCCEED` before the new device's first record.
 
 <!-- © 2026 aiaiaiai · aiaiaiai.org -->
