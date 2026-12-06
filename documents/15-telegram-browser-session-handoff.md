@@ -19,7 +19,7 @@ Moving between hosted clients is not an activation. A browser that signs in whil
 - **One session model.** The rule governs the Core product session (`product_sessions`). A session is either **active** or **inactive**; there is no third session state. The Stage 1 `native_sessions` activation converges onto this model.
 - **Core owns the state.** 0x1 Core holds the sessions, the activation request, the session epoch, the sync payload, and the atomic switch. The aiaiaiai Identity Service authenticates the person; it holds no activation state. Hosts and UI render Core's typed state and never decide a transition.
 - **Two factors, two purposes.** Authentication on the requesting client, by a password or a provider sign-in, proves the person. The confirmation on the active client verifies the requesting client and starts the sync that brings its state current. A client that the Bond is still signed in to needs no new authentication. The confirmation itself asks for no password and no passkey.
-- **Only the active client confirms.** The decision is made inside the active client's own session; for the hosted client, any authenticated hosted client may make it. A password, a verified email, a Telegram account, or any other authentication method is not a confirmation and cannot bypass it. A sign-in becomes active directly only when the Bond has no active session at all.
+- **Only the active client confirms.** The decision is made inside the active client's own session; for the hosted client, any authenticated hosted client may make it. A password, a verified email, a Telegram account, or any other authentication method is not a confirmation and cannot bypass it. A sign-in becomes active directly only on the device that holds the `active` key and only when the Bond has no active session there; a sign-in elsewhere never takes signing authority.
 - **Session epoch.** Core keeps one server-side counter per Bond that advances whenever the active client changes. A request records the epoch it was created under, and the switch commits only if the epoch still matches. Clients never send the epoch.
 - **Activation always syncs.** A switch between the hosted client and a native app, or between two native apps, always carries a sync and happens only when that sync completes. Signing authority moves with it by a transition the `active` device signs; no key moves.
 - **No recovery route.** Client activation has no recovery of its own. Recovery exists only through a BondChain (`bch`), as `REC-REQ` in [Devices and Recovery](15-devices-and-recovery.md) defines.
@@ -37,7 +37,7 @@ Moving between hosted clients is not an activation. A browser that signs in whil
    > Якщо це не ви, натисніть «Це не я» — поточна гра залишиться тут.
 
    Actions: **«Перенести в 0x1 · iPhone»** / **«Це не я»**. The decision is one action in the active session. **No transfer is based on possession of a Telegram chat message**, and a client that is not active cannot confirm.
-5. **Sync.** On approval every hosted client stops acting for the Bond, and the hosted device decrypts the Bond's state and uploads it to Core. Core delivers it to the native app, which encrypts it under its own keys. All clients show the same Core-reported steps and percentage.
+5. **Sync.** On approval the activation is [frozen](15-devices-and-recovery.md#activation-freeze): no client of the Bond changes its state, the hosted device signs nothing but the completing transition, and a browser or bot that signs in now stays inactive until the request ends. Every hosted client stops acting for the Bond, and the hosted device decrypts the Bond's state and uploads it to Core. Core delivers it to the native app, which encrypts it under its own keys. All clients show the same Core-reported steps and percentage.
 6. **Switch.** When the native app has received the whole payload and confirms it, Core performs one atomic compare-and-swap against the session epoch: the hosted device signs the transition that makes the native device `active` and itself `dormant`, every hosted session becomes inactive, the native session becomes active, the request becomes `completed`, the epoch advances, and the stored payload is deleted.
 7. **Arrival.** The native app displays **«Гру перенесено»**, animates xPing arriving at Avaia, and reveals the world. The animation never declares success before Core reports the switch.
 8. **Hosted clients afterwards.** Each hosted client shows **«Гра зараз активна в 0x1 · iPhone»** with **«Повернути сюди»**. Its recognized identity remains visible, but interactive Bond actions are disabled until a new confirmed activation and sync.
@@ -80,7 +80,7 @@ A request is open while it is `pending`, `approved`, or `syncing`. It ends in ex
 - Nothing activates the native app silently. An unanswered request expires. There is no objection-window activation and no alternative confirmation route.
 - At most one request per Bond is open. A request from another inactive client supersedes it. The same client asking again while its request is open receives that same request. Replayed and double-tapped decisions, including one decision made in two hosted clients, return the same terminal result.
 - An app restart resumes the open request only through the requesting client's own session; a guessed request ID is insufficient.
-- If the Bond has no active client because every active session ended, an inactive session cannot request activation and shows `sign_in_required`. The next sign-in becomes active without a request.
+- If every active session ended, the `active` key has not moved. An inactive session cannot request activation from nobody and shows `sign_in_required`. A sign-in on the device that holds the `active` key becomes active without a request; a sign-in on any other device stays inactive and requests activation, which the person confirms after signing in on the `active` device again, or recovers through `REC-REQ` when that device is lost.
 - A bot notification is a delivery channel, not proof that a hosted session is active, and never a way to decide. If the Telegram account is not linked or delivery fails, the request still waits in the hosted client and expires normally. Bot messages are never sent to arbitrary IDs.
 
 ## Required observable states
@@ -94,7 +94,7 @@ A request is open while it is `pending`, `approved`, or `syncing`. It ends in ex
 | Switched | `authenticated_active`: world ready | `active_elsewhere`: inactive, recognized, **«Повернути сюди»** |
 | Declined | `activation_rejected`: retry or security explanation | `authenticated_active`: remains active |
 | Other terminal states | `activation_objected`, `activation_cancelled`, `activation_superseded`, `activation_expired`, `activation_interrupted`: outcome and retry | `authenticated_active` while still signed in |
-| No active client | `sign_in_required`: sign in again | Signed out |
+| No active session | `sign_in_required`: sign in on the `active` device, or request activation | Signed out; the hosted device keeps the `active` key |
 
 No state makes a client active before its sync completes, so there is no "active but still syncing" state. All UI states are projections of Core's authoritative state. Do not infer completion from animation, a bot message, or transport delivery acknowledgement.
 
@@ -122,7 +122,8 @@ No state makes a client active before its sync completes, so there is no "active
 6. Hosted clients stay recognized after transfer, show active elsewhere, and can request return.
 7. Bot messages and notification previews leak no Bond, requester device, host, or account details.
 8. Core refuses writes from an inactive client even when it still holds an authenticated session.
-9. A sign-in on a native app while a client is active yields an inactive session; with no active session it yields the active one. The confirmation asks for no password or passkey.
+9. A sign-in on a native app while a client is active yields an inactive session. With no active session it yields the active one only when that native device holds the `active` key; otherwise it stays inactive and needs a confirmed activation and sync, or `REC-REQ`. The confirmation asks for no password or passkey.
+12. After approval and until the request ends, Core refuses every Bond write, the hosted device signs no BondChain record, and a browser or bot that signs in stays inactive; it joins the hosted client only if the request ends without a switch.
 10. The steps and percentage shown by all clients equal Core's values, and the payload is deleted at every terminal state.
 11. Motion-reduced UI and screen-reader messages convey the same states without relying on visual effects.
 
