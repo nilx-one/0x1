@@ -94,7 +94,7 @@ A request is open while it is `pending`, `approved`, or `syncing`. It ends in ex
 | Switched | `authenticated_active`: world ready | `active_elsewhere`: inactive, recognized, **«Повернути сюди»** |
 | Declined | `activation_rejected`: retry or security explanation | `authenticated_active`: remains active |
 | Other terminal states | `activation_objected`, `activation_cancelled`, `activation_superseded`, `activation_expired`, `activation_interrupted`: outcome and retry | `authenticated_active` while still signed in |
-| Request refused during a transfer | A refusal, not a new state: the client keeps its current state and shows that another transfer is in flight (`activation_frozen`); retry when it ends | Unchanged: the transfer in flight continues |
+| Request refused during a transfer (API refusal, not a persisted client state) | `activation_frozen`: another transfer is in flight, retry when it ends | Unchanged: the transfer in flight continues |
 | No active session | `sign_in_required`: sign in on the `active` device, or request activation | Signed out; the hosted device keeps the `active` key |
 
 No state makes a client active before its sync completes, so there is no "active but still syncing" state. All UI states are projections of Core's authoritative state. Do not infer completion from animation, a bot message, or transport delivery acknowledgement.
