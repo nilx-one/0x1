@@ -40,7 +40,7 @@ A device the person holds that runs 0x1 Core locally and keeps its own signing k
 
 ### Hosted device
 
-The one operator-run device of a Bond that serves every client of that Bond that keeps no Bond state of its own, such as a browser, the Telegram bot chat, or a Telegram Mini App. Those clients are hosted clients. The hosted device keeps its own signing key and the Bond's state for them on the operator's side, never exports that key, and signs only on the person's explicit action in an authenticated hosted client. A Bond has at most one hosted device, however many hosted clients it uses. A hosted device is custodial: it is not the person's hardware, and it is not a host, a provider binding, or a recovery authority. [Devices and Recovery](15-devices-and-recovery.md#hosted-device) owns its contract.
+The one operator-run device of a Bond that serves every client of that Bond that keeps no Bond state of its own, such as a browser, the Telegram bot chat, or a Telegram Mini App. Those clients are hosted clients. The hosted device keeps its own signing key and the Bond's state for them on the operator's side, never exports that key, and signs only on the person's explicit action in an authenticated hosted client. A Bond has at most one hosted device, however many hosted clients it uses, and its hosted clients count as one client: while the hosted device is active, they are all active together. A hosted device is custodial: it is not the person's hardware, and it is not a host, a provider binding, or a recovery authority. [Devices and Recovery](15-devices-and-recovery.md#hosted-device) owns its contract.
 
 ### `pk_identity`
 
