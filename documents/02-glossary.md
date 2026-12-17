@@ -32,7 +32,15 @@ The runtime environment containing a client, such as a browser, Telegram Mini Ap
 
 ### Active client
 
-The one authenticated client of a Bond, in one host on one device, that may act for that Bond at a given time. Other authenticated clients of the same Bond may stay signed in as inactive. Activation passes only through the routes defined in [Devices and Recovery](15-devices-and-recovery.md).
+The client that may act for a Bond at a given time: either one client on the native device that holds the Bond's `active` key, or, while the hosted device holds it, all of the Bond's authenticated hosted clients together, which count as one client. Other authenticated clients of the same Bond may stay signed in as inactive. A Bond may have no active session while its `active` key stays where it is; signing in elsewhere does not move that key. Activation passes only through the routes defined in [Devices and Recovery](15-devices-and-recovery.md).
+
+### Native device
+
+A device the person holds that runs 0x1 Core locally and keeps its own signing key and Bond state on that device. A native device's key never leaves it. A client running on a native device is a native client.
+
+### Hosted device
+
+The one operator-run device of a Bond that serves every client of that Bond that keeps no Bond state of its own, such as a browser, the Telegram bot chat, or a Telegram Mini App. Those clients are hosted clients. The hosted device keeps its own signing key and the Bond's state for them on the operator's side, never exports that key, and signs only on the person's explicit action in an authenticated hosted client. A Bond has at most one hosted device, however many hosted clients it uses, and its hosted clients count as one client: while the hosted device is active, they are all active together. A hosted device is custodial: it is not the person's hardware, and it is not a host, a provider binding, or a recovery authority. [Devices and Recovery](15-devices-and-recovery.md#hosted-device) owns its contract.
 
 ### `pk_identity`
 

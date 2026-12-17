@@ -9,7 +9,10 @@ The [BondChain Interaction Model](04-bondchain-interaction-model.md) owns chain 
 | Relay compromise | RAM-only, content-agnostic transport; no event history or identity attestation |
 | No external backup | Accepted product boundary; unavailable counterpart may make specific BondChain histories unrecoverable |
 | Active device theft | Identity/device revocation plus per-`bch` rekey only where a non-terminal interaction lifecycle permits continuation |
-| Dormant device theft | Wrapped key cannot activate without the recovery authority defined by the device contract |
+| Dormant device theft | Wrapped key cannot activate without a transition signed by the `active` device or the recovery authority defined by the device contract |
+| Password or provider-account theft | On a native device: an inactive session only; activation needs confirmation on the `active` device and a sync, or `REC-REQ`. While the hosted device is `active`: the thief joins the hosted client, so the Bond's password and provider accounts guard the hosted client and nothing more. No sign-in takes signing authority from another device, even when no session is active |
+| Sign-in during an activation | Activation freeze: no writes, no signing except the completing transition, and the new session stays inactive until the request ends |
+| Hosted device compromise | Custodial by decision: operator infrastructure can decrypt hosted state and sign as the hosted device while it is `active`; it cannot sign while a native device is `active`, holds no other Bond's state in a shared index, and is no recovery authority. A person who rejects this risk uses only native devices |
 | Malicious recovery peer | Cannot forge history; may only refuse or withhold histories it legitimately holds |
 | Broadcast aggregation | Emission gates, rate limits, coarse geography, and preferably local-projection-bounded delivery |
 | SIM swap | Irrelevant to the target authenticity model; phone numbers are not identity primitives |

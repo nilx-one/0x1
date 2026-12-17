@@ -67,11 +67,11 @@ The AIS identity migration still has staged dependencies. Until the signed
 the new client must not silently replace a live identity, inventory or
 BondChain owner. Product session activation follows Core's Single Active Client
 contract. Telegram bot chat is the fourth product **presentation**, and
-the first text-first one. Chat and embedded Mini App are two surfaces of
-one logical Telegram client **only when Core proves the same Bond, host
-and device-specific session binding**. No shared browser cookies, tokens,
-signing keys or implicit active-client handoff are permitted. Safari,
-Discord and another Telegram device remain separate clients.
+the first text-first one. Chat, embedded Mini App and a browser are
+hosted clients that act together through the Bond's one hosted device;
+each surface authenticates on its own. No shared browser cookies, tokens
+or signing keys are permitted. Only a native device is a separate client
+that needs confirmed handoff.
 
 ## Telegram text-first surface
 

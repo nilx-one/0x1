@@ -548,6 +548,14 @@ Observed events are local, optional, ephemeral, non-rewarding, and never export 
 
 AI memory or runtime observations follow the same evidence boundary by default: local state does not become shared evidence without a separately authorized record contract.
 
+### Hosted Device and Device Transitions
+
+[Devices and Recovery](15-devices-and-recovery.md#hosted-device) fixes that a Bond keeps one key per device, that keys never move, and that one operator-run hosted device serves all of its hosted clients, which are active together. It fixes the device transition record in [Device Transition](15-devices-and-recovery.md#device-transition). It leaves open:
+
+- the maximum number of `DEVICE-SUCCEED` links a BondChain accepts in a row before its new device's first record. [Device Transition](15-devices-and-recovery.md#device-transition) fixes the record and that a transition starts no key epoch; this bound is its one open value;
+- the rotation and destruction of the per-Bond state key, and the signing service's key backing (hardware module or enclave): [Hosted key custody and state](15-devices-and-recovery.md#hosted-key-custody-and-state) fixes where the keys live and that they never leave the server, not these values;
+- the retention period of an `action_id` outcome, which [Concurrent hosted actions](15-devices-and-recovery.md#concurrent-hosted-actions) leaves as "as long as the action can still be retried".
+
 ## Change Control
 
 The Bond/BondChain ontology defined by the Protocol Laws, [BondChain Interaction Model](04-bondchain-interaction-model.md), [AI Bonds](04-ai-bonds.md), and [Creator Offers and Donations](10-creator-offers-and-donations.md) is normative.

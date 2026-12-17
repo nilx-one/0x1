@@ -66,6 +66,7 @@ Interaction contracts may define record classes including:
 - business `ATTEST`, valid only after the required proximity predicate;
 - `REKEY` and `REVOKE` where the owning lifecycle permits them;
 - `DEVICE-REVOKE`;
+- `DEVICE-SUCCEED`;
 - `CONTINUE`;
 - `PAY-REQ` and `PAY-SETTLE`.
 

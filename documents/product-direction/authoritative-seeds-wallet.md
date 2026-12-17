@@ -81,7 +81,9 @@ contracts.
 ## Concurrent Clients and Cancellation
 
 Follow [Single Active Client](../15-devices-and-recovery.md):
-one client of the Bond is active; another client may authenticate and
+one client of the Bond is active, and all of its hosted clients count as
+one client; no write commits during an activation freeze; another client
+may authenticate and
 stay **inactive**. A mere login attempt MUST NOT by itself alter
 authority or cancel a payment.
 
