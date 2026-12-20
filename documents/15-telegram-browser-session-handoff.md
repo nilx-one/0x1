@@ -12,7 +12,9 @@ A Bond plays in its hosted client: the Telegram Mini App, the Telegram bot chat,
 
 ## Between hosted clients
 
-Moving between hosted clients is not an activation. A browser that signs in while the Telegram Mini App is active joins the active hosted client at once, as [Hosted clients act together](15-devices-and-recovery.md#hosted-clients-act-together) defines. It sends no request, shows no transfer card, and needs no confirmation in Telegram, because both clients use one [hosted device](15-devices-and-recovery.md#hosted-device) and there is nothing to sync. Everything below applies only when a native device takes part.
+A new hosted login requires [hosted login approval](15-devices-and-recovery.md#hosted-clients-act-together) when a hosted session is already active. After password verification the browser shows **«Підтвердьте вхід на одному з активних клієнтів»** with **«Скасувати»**. Eligible active surfaces show **«Дозволити вхід у браузері?»** with the requesting surface and time, **«Дозволити»** and **«Відхилити»**. Adapt the surface label to the actual request. One decision resolves the prompt everywhere. On approval refresh the authorized session automatically. Show rejection and expiry explicitly. A failed status check offers retry against the same request and never implies approval.
+
+Hosted approval preserves existing access and the session epoch. It requires no sync or transfer card. Everything below applies only when a native device takes part.
 
 ## Model
 
@@ -125,7 +127,7 @@ No state makes a client active before its sync completes, so there is no "active
 8. Bot messages and notification previews leak no Bond, requester device, host, or account details.
 9. Core refuses writes from an inactive client even when it still holds an authenticated session.
 10. A sign-in on a native app while a client is active yields an inactive session. With no active session it yields the active one only when that native device holds the `active` key; otherwise it stays inactive and needs a confirmed activation and sync, or `REC-REQ`. The confirmation asks for no password or passkey.
-11. After approval and until the request ends, Core refuses every Bond write, the hosted device signs no BondChain record, and a browser or bot that signs in stays inactive; it joins the hosted client only if the request ends without a switch.
+11. After approval and until the request ends, Core refuses every Bond write, the hosted device signs no BondChain record, and a browser or bot that signs in stays inactive; if the switch fails, joining an existing hosted session still requires fresh approval.
 12. The steps and percentage shown by all clients equal Core's values, and the payload is deleted at every terminal state.
 13. Motion-reduced UI and screen-reader messages convey the same states without relying on visual effects.
 
