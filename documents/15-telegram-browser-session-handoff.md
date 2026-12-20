@@ -133,7 +133,7 @@ No state makes a client active before its sync completes, so there is no "active
 
 ## Hosted-client acceptance
 
-1. A browser that signs in while the Telegram Mini App is active is active at once, shares the Mini App's product session and session epoch, and sends no activation request.
+1. A browser that signs in while the Telegram Mini App is active remains inactive until one eligible active surface approves. Approval preserves the Mini App's access, product session and epoch. No device activation request is sent.
 2. Telegram bot chat, a Telegram Mini App, and a browser act for the Bond at the same time, on one physical device or on several; the hosted device applies their actions in one order and signs each explicit action at most once.
 3. Repeated `/open` and replayed proof cannot create new authority, duplicate writes, or authorize a different Bond.
 4. An unbound chat ID, stale `initData`, or a Telegram account not linked to the Bond cannot act for the Bond; failure is explicit and leaves prior authority unchanged.
