@@ -247,6 +247,27 @@ WebGPU availability MUST be detected by capability and adapter acquisition rathe
 
 Geographic rendering and custom world rendering MUST remain projections. Neither `MapRenderer`, `World3DRenderer`, MapLibre, nor GPU code may establish a BondChain, change Relationship truth, grant presence rights, or issue rewards.
 
+### Character Height
+
+At creation, 0x1 Core MUST independently draw and persist one random standing height for each human Bond embodiment and each Avaia. Both endpoints are inclusive. An embodiment that already exists when this rule takes effect receives its height by the same draw the first time Core reads it; after that the stored value is final.
+
+| Embodiment | Height range |
+| --- | --- |
+| Avaia | 120–140 cm |
+| Human Bond using a feminine model | 155–175 cm |
+| Human Bond using a masculine model | 170–185 cm |
+| Human Bond using a non-binary model | 155–185 cm |
+
+The range follows the model the embodiment is created with. Core MUST reuse the stored height across sessions and clients. Loading a model, changing an outfit or reconnecting MUST NOT trigger another draw.
+
+When a Bond changes its human model, Core MUST keep the stored height if it lies inside the new model's range. Otherwise Core MUST replace it with the nearest endpoint of the new range, without a new random draw, so that switching back and forth never re-rolls a height.
+
+Height describes the embodiment only and conveys no age or real-world measurement of the owner.
+
+Clients rendering the character MUST use the scale supplied by Core, which is the stored height divided by the reference height the model is published at. `World3DRenderer` applies it uniformly, preserving the model's proportions. Two clients viewing the same pair side by side at equal distance MUST reproduce the same relative heights.
+
+The only user-visible effect is the character's scale. Clients MUST NOT display a height value in profiles, inventory, labels, chat, accessibility descriptions or any other user-facing surface. Height has no effect on interaction completion or BondChain history.
+
 ### Compatibility Verification
 
 Clients MUST complete the Core contract handshake before decoding a transition result. Handshake success proves representation compatibility only; it is not authentication, Core readiness for every feature, or authority to create state.
