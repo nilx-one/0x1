@@ -37,7 +37,7 @@ Custody is a technical capability, not authority under the [Protocol Laws](00-pr
 
 The single-active rule also governs client sessions. A client session is either active or inactive. At any time a Bond has at most one active client. All hosted clients of a Bond count as one client, the hosted client, because they act through one [hosted device](#hosted-device) with one state. Every other client is one client, in one [host](02-glossary.md), on one device.
 
-- While the hosted device is the Bond's `active` device, every authenticated hosted client of the Bond is active, together. A browser, the Telegram bot chat, and a Telegram Mini App MAY act for the Bond at the same time, on one physical device or on several.
+- While the hosted device is the Bond's `active` device, previously admitted hosted clients of the Bond may be active together. AIS authentication alone does not grant active status: a new login remains inactive until Core admits it under route 2. A browser, the Telegram bot chat, and a Telegram Mini App MAY act for the Bond at the same time, on one physical device or on several.
 - While a native device is `active`, every hosted client is inactive.
 
 Other authenticated clients of the same Bond MAY stay signed in as inactive. An inactive client can show what its host is authorized to show, but it cannot act for the Bond.
@@ -46,7 +46,11 @@ A client is presented to the person by device and host, for example `iPhone Air 
 
 ### Hosted clients act together
 
-Architectural decision: a hosted client joins the active hosted client by authentication alone, outside an [activation freeze](#activation-freeze). It needs no confirmation on another hosted client, because they share one device and one state and there is nothing to sync. Telegram bot chat, a Telegram Mini App, and a browser therefore share one product session for the Bond, whatever physical device each runs on, and changing between them creates no activation request and no new session epoch. Core owns this decision and the active or inactive state; neither a provider adapter nor UI may establish it.
+After AIS verifies credentials, Core MUST keep a new hosted login inactive if another hosted session is active. One already active hosted surface of the same Bond must approve that specific login. This applies across authentication methods. Resuming an existing authorized session requires no new approval.
+
+Core binds the pending decision to the Bond, requesting session, current hosted epoch and expiry. Only an active hosted product session of the same Bond and hosted device may decide: the approver Core recorded when issuing the request, or another hosted session of that device that is still active. A pending session cannot approve itself or act for the Bond. Repeated attempts for the same pending login return the same request. Core atomically accepts the first valid decision, rechecking eligibility, expiry and freeze state. A rejection, expiry, cancellation, requester logout, loss of all eligible approvers, epoch change or activation freeze grants no access. A stale or repeated decision cannot authorize a later login. No timeout implies consent.
+
+Approval admits only the requesting surface. Telegram bot chat, a Telegram Mini App, and a browser therefore share the Bond's hosted device and epoch while retaining their own product sessions, whatever physical device each runs on. Admission creates no device activation request and advances no session epoch. Core owns this decision and the active or inactive state; neither a provider adapter nor UI may establish it.
 
 Each hosted surface still authenticates on its own. A trusted Telegram Bot API update proves a Telegram **sender**, and it acts for a Bond only when that sender is the Telegram account linked to the Bond. Mini App signed `initData` verifies a provider launch, and it yields a session only after Core validates it. A WebView opened from the chat MUST present a fresh, short-lived, single-use Core-issued proof bound to the Bond and the authenticated provider subject. A username, `chat_id`, forwarded message, callback data, bare URL, or copied cookie alone MUST NOT qualify. Credentials and capability grants remain specific to each surface; no surface may reuse another's bearer token, browser cookie, or signing material. A surface Core cannot authenticate MUST remain unauthorized, show a typed failure, and never silently attach to the Bond.
 
@@ -55,7 +59,7 @@ Because hosted clients act together, the hosted device receives actions from sev
 Activation between the hosted client and a native device, or between two native devices, passes only through one of these routes:
 
 1. **Confirmation on the active client, then sync.** The requesting client sends an activation request that names its device and host. The active client shows that request with an explicit accept and decline. Accept starts a sync: the active client uploads its state and the requester receives it. The requester becomes active and the previous client inactive, still signed in, only when that sync completes. Decline, cancellation, expiry, or an interrupted sync changes nothing.
-2. **Authentication on the `active` device.** A client that authenticates on the device that holds the Bond's `active` key becomes active when the Bond has no active session: a native client on that native device, or a hosted client when the hosted device is `active`. A hosted client that authenticates while the hosted device is `active` also joins an active hosted client, unless an activation is frozen as [Activation freeze](#activation-freeze) defines. On every other device, every authentication method (a password today, a passkey later, a verified email, or host-supplied material) yields an inactive session only, and activation still requires route 1.
+2. **Authentication on the `active` device.** A client that authenticates on the device that holds the Bond's `active` key becomes active when the Bond has no active session: a native client on that native device, or a hosted client when the hosted device is `active`. A hosted client that authenticates while the hosted device is `active` joins an active hosted client only after the approval above and only if no activation is frozen as [Activation freeze](#activation-freeze) defines. On every other device, every authentication method (a password today, a passkey later, a verified email, or host-supplied material) yields an inactive session only, and activation still requires route 1.
 
 No active session does not mean no `active` device. When every session of a Bond ends, its `active` key stays where it is, and so does the authority to sign. A sign-in on another device MUST NOT take that authority by itself: it yields an inactive session, and activation requires route 1 with the `active` device, which the person signs in to again to confirm, or `REC-REQ` when that device is lost or unreachable.
 
@@ -71,7 +75,12 @@ requester (inactive)
        decline                 -> no change
        no answer within TTL    -> request expires, no change
 
-authentication on the active device, no active session -> active
+authentication on the active device, no active session, outside freeze -> active
+new hosted login while another hosted session is active
+  -> inactive, hosted approval request
+  -> active hosted product session: approve / decline
+       approve, outside freeze  -> requester active, approver stays active, same epoch
+       decline or expiry        -> requester remains inactive
 authentication on any other device                  -> inactive
 ```
 
@@ -90,12 +99,12 @@ From the moment the active client approves an activation that moves the active d
 
 - No client of the Bond may change Bond state. Core refuses every write, and the hosted client and the native client alike show the transfer card instead of the world.
 - The `active` device MUST NOT sign a BondChain record or any other commitment, except the transition that completes the activation.
-- A hosted client that authenticates during the freeze yields an inactive session. It joins the active hosted client only if the request ends without a switch: `declined`, `objected`, `cancelled`, `superseded`, `expired`, or `interrupted`. After a `completed` switch it stays inactive.
+- A hosted client that authenticates during the freeze yields an inactive session. It still needs fresh hosted login approval if an active hosted session remains when the request ends without a switch: `declined`, `objected`, `cancelled`, `superseded`, `expired`, or `interrupted`. After a `completed` switch it stays inactive.
 - A request still `pending` freezes nothing: the active client keeps acting until it approves.
 
 ### Activation across client types
 
-Which client is active and which device holds the `active` key move together. Two hosted clients never activate each other: they are active together. What an activation carries depends on the two clients:
+Which client is active and which device holds the `active` key move together. Two hosted clients never activate each other: admitted hosted product sessions may act together; new logins require the separate approval above. What an activation carries depends on the two clients:
 
 | Active client | Requesting client | What moves when the activation completes |
 |---|---|---|
@@ -105,7 +114,7 @@ Which client is active and which device holds the `active` key move together. Tw
 
 ### Signing in on another client
 
-A client on which the Bond holds no session first authenticates fully, with a password or a provider sign-in. A hosted client that authenticates while the hosted device is `active` is active at once, as route 2 defines. In every other case authentication yields an inactive session.
+A client on which the Bond holds no session first authenticates fully, with a password or a provider sign-in. On the device holding the `active` key, Core admits a new session directly only when no other session is active and no activation is frozen. A new hosted client that authenticates while another hosted session is active remains inactive until an active hosted product session approves it, as route 2 defines. In every other case authentication yields an inactive session.
 
 A client that still holds the Bond's inactive session needs no new authentication.
 
@@ -280,7 +289,7 @@ Deltas are fixed where CONTINUE remains eligible: `Delta level = 0`, recovering 
 9. `REC-REQ` MUST carry a `bch_id` the assisting Bond independently holds and verifies against that BondChain's genesis before out-of-band code confirmation; `counterpart_hint` alone MUST NOT authorize a request.
 10. A `DEVICE-REVOKE` reached through `REC-REQ` MUST NOT finalize against an `active` `old_device_pk` before the live-device objection window elapses without objection.
 11. At most one client of a Bond is active at a time, and all of its hosted clients count as one client; other authenticated clients MAY remain signed in as inactive and cannot act for the Bond.
-12. Authentication yields an active session only on the device that holds the `active` key: when the Bond has no active session, or when a hosted client joins an active hosted client outside an activation freeze. Everywhere else it yields an inactive session, and activation between devices requires the active client's confirmation and a completed sync, or `REC-REQ`.
+12. A new authentication yields an active session only on the device that holds the `active` key, outside an activation freeze: directly when the Bond has no active session, or after admission when an active hosted product session approves a new hosted login. Everywhere else it yields an inactive session, and activation between devices requires the active client's confirmation and a completed sync, or `REC-REQ`.
 13. Apparent co-location on one device never activates a client without the active client's confirmation.
 14. Host-supplied authentication material establishes a session and MUST NOT act as the long-lived session credential.
 15. A silent active client is never overridden: no objection window, second factor, or other authentication method activates another client, and client activation has no recovery route outside `REC-REQ`.
@@ -289,9 +298,9 @@ Deltas are fixed where CONTINUE remains eligible: `Delta level = 0`, recovering 
 18. A hosted device signs only on the person's explicit action in the Bond's active hosted client, and never while another device is `active`.
 19. A hosted device transfers Bond state to a native device only within an activation the person started.
 20. A hosted device is not a recovery authority, an escrow service, or a recovery archive.
-21. Hosted clients of a Bond are active together while the hosted device is `active`; none needs another's confirmation outside an activation freeze, and the hosted device applies their actions in one order and signs each explicit action at most once.
+21. Hosted clients of a Bond are active together while the hosted device is `active`; each new login joining them requires one existing active surface’s approval outside an activation freeze, and the hosted device applies their actions in one order and signs each explicit action at most once.
 22. Having no active session never moves or releases the `active` key; a sign-in on another device cannot take signing authority without the `active` device's confirmation and a completed sync, or `REC-REQ`.
-23. While an activation is frozen, no client of the Bond changes its state, the `active` device signs nothing but the transition that completes the activation, and a client that authenticates in that time stays inactive until the request ends.
+23. While an activation is frozen, no client of the Bond changes its state, the `active` device signs nothing but the transition that completes the activation, and a client that authenticates in that time stays inactive; joining an existing hosted session after the freeze ends still requires fresh approval.
 24. A device transition is a `DEVICE-TRANSITION` signed by both devices and bound to the completed sync. It starts no key epoch and forces no `REKEY`; non-terminal BondChains learn of it through `DEVICE-SUCCEED` before the new device's first record.
 25. Hosted clients' concurrent actions are applied in one order by the hosted device with last-write-wins, each `action_id` is applied and signed at most once, and an action that no longer applies is refused with the current state.
 26. The hosted device key and the per-Bond state key are created on the operator's server and never leave it; hosted clients hold no key, and the signing service exports none.

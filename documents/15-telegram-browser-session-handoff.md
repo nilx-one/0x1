@@ -6,20 +6,22 @@ This document applies **Single Active Client** from [Devices and Recovery](15-de
 
 ## Intent
 
-A Bond plays in its hosted client: the Telegram Mini App, the Telegram bot chat, or a browser. The person opens the 0x1 native app on a phone. The app signs in, recognizes the Bond, and asks to become the active client without a generic error and without destroying the hosted session. The person confirms the request in any hosted client, the hosted device delivers the Bond's state, and the native app encrypts it under its own keys. The active client changes only when that sync completes.
+A Bond plays in its hosted client: the Telegram Mini App, the Telegram bot chat, or a browser. The person opens the 0x1 native app on a phone. The app signs in, recognizes the Bond, and asks to become the active client without a generic error and without destroying the hosted session. The person confirms the request in an already active hosted product session, the hosted device delivers the Bond's state, and the native app encrypts it under its own keys. The active client changes only when that sync completes.
 
 **One active client** means that one client has authority to act for the Bond. All hosted clients of a Bond count as one client, the hosted client. Other clients may remain authenticated but inactive; they are not anonymous and may show only data authorized for an inactive client.
 
 ## Between hosted clients
 
-Moving between hosted clients is not an activation. A browser that signs in while the Telegram Mini App is active joins the active hosted client at once, as [Hosted clients act together](15-devices-and-recovery.md#hosted-clients-act-together) defines. It sends no request, shows no transfer card, and needs no confirmation in Telegram, because both clients use one [hosted device](15-devices-and-recovery.md#hosted-device) and there is nothing to sync. Everything below applies only when a native device takes part.
+A new hosted login requires [hosted login approval](15-devices-and-recovery.md#hosted-clients-act-together) when a hosted session is already active. After successful AIS authentication, whether password or provider sign-in, the browser shows **«Підтвердьте вхід на одному з активних клієнтів»** with **«Скасувати»**. Eligible active surfaces show **«Дозволити вхід у браузері?»** with the requesting surface and time, **«Дозволити»** and **«Відхилити»**. Every sign-in prompt must convey **client — application (OS) — city**, for example **Web — Safari (iOS) — Kyiv, UA**. Keep the application and OS in the request label and the city in the place field. Use the initiating client’s coarse location only from a trusted edge. Never substitute a bot server’s location. Show **«ОС невідома»** or **«місто невідоме»** when unavailable and still allow an explicit decision. These hints do not prove identity or consent. One decision resolves the prompt everywhere. On approval refresh the authorized session automatically. Show rejection and expiry explicitly. A failed status check offers retry against the same request and never implies approval.
+
+Hosted approval preserves existing access and the session epoch. It requires no sync or transfer card. Everything below applies only when a native device takes part.
 
 ## Model
 
 - **One session model.** The rule governs the Core product session (`product_sessions`). A session is either **active** or **inactive**; there is no third session state. The Stage 1 `native_sessions` activation converges onto this model.
 - **Core owns the state.** 0x1 Core holds the sessions, the activation request, the session epoch, the sync payload, and the atomic switch. The aiaiaiai Identity Service authenticates the person; it holds no activation state. Hosts and UI render Core's typed state and never decide a transition.
 - **Two factors, two purposes.** Authentication on the requesting client, by a password or a provider sign-in, proves the person. The confirmation on the active client verifies the requesting client and starts the sync that brings its state current. A client that the Bond is still signed in to needs no new authentication. The confirmation itself asks for no password and no passkey.
-- **Only the active client confirms.** The decision is made inside the active client's own session; for the hosted client, any authenticated hosted client may make it. A password, a verified email, a Telegram account, or any other authentication method is not a confirmation and cannot bypass it. A sign-in becomes active directly only on the device that holds the `active` key and only when the Bond has no active session there; a sign-in elsewhere never takes signing authority.
+- **Only the active client confirms.** The decision is made inside the active client's own session; for the hosted client, only an already active hosted product session may make it. An AIS-authenticated pending session is inactive and cannot approve itself. A password, a verified email, a Telegram account, or any other authentication method is not a confirmation and cannot bypass it. A new sign-in becomes active directly only on the device that holds the `active` key, when the Bond has no active session there and no activation is frozen; a sign-in elsewhere never takes signing authority.
 - **Session epoch.** Core keeps one server-side counter per Bond that advances whenever the active client changes. A request records the epoch it was created under, and the switch commits only if the epoch still matches. Clients never send the epoch.
 - **Activation always syncs.** A switch between the hosted client and a native app, or between two native apps, always carries a sync and happens only when that sync completes. Signing authority moves with it by a transition the `active` device signs; no key moves.
 - **No recovery route.** Client activation has no recovery of its own. Recovery exists only through a BondChain (`bch`), as `REC-REQ` in [Devices and Recovery](15-devices-and-recovery.md) defines.
@@ -125,13 +127,13 @@ No state makes a client active before its sync completes, so there is no "active
 8. Bot messages and notification previews leak no Bond, requester device, host, or account details.
 9. Core refuses writes from an inactive client even when it still holds an authenticated session.
 10. A sign-in on a native app while a client is active yields an inactive session. With no active session it yields the active one only when that native device holds the `active` key; otherwise it stays inactive and needs a confirmed activation and sync, or `REC-REQ`. The confirmation asks for no password or passkey.
-11. After approval and until the request ends, Core refuses every Bond write, the hosted device signs no BondChain record, and a browser or bot that signs in stays inactive; it joins the hosted client only if the request ends without a switch.
+11. After approval and until the request ends, Core refuses every Bond write, the hosted device signs no BondChain record, and a browser or bot that signs in stays inactive; if the switch fails, joining an existing hosted session still requires fresh approval.
 12. The steps and percentage shown by all clients equal Core's values, and the payload is deleted at every terminal state.
 13. Motion-reduced UI and screen-reader messages convey the same states without relying on visual effects.
 
 ## Hosted-client acceptance
 
-1. A browser that signs in while the Telegram Mini App is active is active at once, shares the Mini App's product session and session epoch, and sends no activation request.
+1. A browser that signs in while the Telegram Mini App is active remains inactive until one eligible active hosted product session approves. Approval admits the browser's own product session and preserves the Mini App's access and the shared hosted epoch. No device activation request is sent.
 2. Telegram bot chat, a Telegram Mini App, and a browser act for the Bond at the same time, on one physical device or on several; the hosted device applies their actions in one order and signs each explicit action at most once.
 3. Repeated `/open` and replayed proof cannot create new authority, duplicate writes, or authorize a different Bond.
 4. An unbound chat ID, stale `initData`, or a Telegram account not linked to the Bond cannot act for the Bond; failure is explicit and leaves prior authority unchanged.
